@@ -23,7 +23,7 @@
 const API='https://script.google.com/macros/s/AKfycbxvrgdzM5t1Zg-pS00iopBEpw3OBZj_-y14QjaurcRHnrrlXJd3T5i2i8z7qPrS98hK/exec';
 const K={stock:'at_inventory_v3',cfg:'at_purchase_cfg_v3',min:'at_inventory_min_v1',catalog:'at_inventory_catalog_v1',moves:'at_inventory_movements_v1',orders:'at_inventory_orders_v1'};
 const INDEX_KEY='at_orders_index_v1';
-const defaults={'Mais tritato':{packKg:25,packPrice:11.60},'Orzo tritato':{packKg:25,packPrice:13.10},'Frumento tritato':{packKg:25,packPrice:13.50},'Grana verde tritata':{packKg:25,packPrice:13.80},'Mangime ovaiole completo':{packKg:22,packPrice:14.30},'Vit Complex':{packKg:1,packPrice:11.50},'Fonte di calcio / grit':{packKg:5,packPrice:2.48,provisional:true}};
+const defaults={'Mais tritato':{packKg:25,packPrice:12.90},'Orzo tritato':{packKg:25,packPrice:13.10},'Frumento tritato':{packKg:25,packPrice:13.50},'Grana verde tritata':{packKg:25,packPrice:13.80},'Mangime ovaiole completo':{packKg:22,packPrice:14.70},'Vit Complex':{packKg:1,packPrice:11.50},'Fonte di calcio / grit':{packKg:5,packPrice:2.48,provisional:true}};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(String(v??'').replace(',','.'));
@@ -31,21 +31,22 @@ const round=v=>Math.round((Number(v)+Number.EPSILON)*1000)/1000;
 const fmt=v=>Number(v).toLocaleString('it-IT',{maximumFractionDigits:3});
 const money=v=>Number(v).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const get=(k,def)=>{try{let v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'&&!Array.isArray(v)?v:def}catch{return def}};
-const COST_REV='at_purchase_cfg_revision_20261114';
+const COST_REV='at_purchase_cfg_revision_20261201';
 function migrateCosts(){
  if(localStorage.getItem(COST_REV)==='1')return;
  const existing=get(K.cfg,{});
  const migrations={
- 'Mais tritato':[25,11.90,25,11.60],
+ 'Mais tritato':[25,[11.90,11.60],25,12.90],
  'Frumento tritato':[25,13.20,25,13.50],
  'Orzo tritato':[25,12.50,25,13.10],
- 'Mangime ovaiole completo':[25,15.90,22,14.30],
+ 'Mangime ovaiole completo':[22,[14.30],22,14.70],
  'Grana verde tritata':[25,11.50,25,13.80]
  };
  Object.entries(migrations).forEach(([name,v])=>{
-   if(existing[name]&&Number(existing[name].packKg)===v[0]&&Number(existing[name].packPrice)===v[1])
+   if(existing[name]&&Number(existing[name].packKg)===v[0]&&(Array.isArray(v[1])?v[1].includes(Number(existing[name].packPrice)):Number(existing[name].packPrice)===v[1]))
      existing[name]=Object.assign({},existing[name],{packKg:v[2],packPrice:v[3]});
  });
+ const ov=existing['Mangime ovaiole completo'];if(ov&&Number(ov.packKg)===25&&Number(ov.packPrice)===15.90)existing['Mangime ovaiole completo']={...ov,packKg:22,packPrice:14.70};
  localStorage.setItem(K.cfg,JSON.stringify(existing));
  localStorage.setItem(COST_REV,'1');
 }
