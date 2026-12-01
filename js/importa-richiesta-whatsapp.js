@@ -67,16 +67,19 @@
   if (Math.abs(sumKg - totalKg) > 0.05) throw Error('I kg degli ingredienti (' + decimal(sumKg) + ') non coincidono con ' + decimal(totalKg) + ' kg richiesti.');
   if (Math.abs(sumPct - 100) > 0.05) throw Error('Le percentuali non raggiungono il 100%.');
   if (rows.some(r => Math.abs(r.kg * 100 / totalKg - r.pct) > 0.15)) throw Error('Le percentuali non corrispondono ai kg.');
-  const subtotal = rows.reduce((s, r) => s + Math.round(r.kg * r.unit * 100) / 100, 0);
+  const discount=totalKg>=500?6:totalKg>=250?4:totalKg>=100?2:0;
+  const baseTotal=rows.reduce((s,r)=>s+Number((r.kg*r.unit).toFixed(2)),0);
+  rows.forEach(r=>{r.unit=Math.round(r.unit*(1-discount/100)*10000)/10000;});
+  const subtotal=rows.reduce((s,r)=>s+Number((r.kg*r.unit).toFixed(2)),0);
   const normalized = [
    '📄 DATI PER PREVENTIVO — AgroTritura', '',
    '📦 Formulazione',
    '- Nome mix: ' + product,
    '- Quantità totale: ' + decimal(totalKg) + ' kg', '',
    '🧩 Ingredienti',
-   ...rows.map(r => '- ' + r.name + ': ' + decimal(r.kg) + ' kg × ' + decimal(r.unit) + ' €/kg = ' + decimal(r.kg * r.unit) + ' € (' + r.pct + '%)'),
+   ...rows.map(r => '- ' + r.name + ': ' + decimal(r.kg) + ' kg × ' + r.unit.toFixed(4).replace('.', ',') + ' €/kg = ' + decimal(r.kg * r.unit) + ' € (' + r.pct + '%)'),
    '', '💰 Totale prodotti: ' + decimal(subtotal) + ' €', '',
-   '🚚 Trasporto', '- Trasporto stimato A/R: 0,00 €'
+   '🚚 Trasporto', '- Trasporto stimato A/R: 0,00 €', '', '💶 Sconto', '- Sconto quantità applicato: '+discount+'%', '- Totale prodotti prima dello sconto: '+decimal(baseTotal)+' €'
   ].join('\n');
   return {normalized, rows, product, totalKg, subtotal};
  }
