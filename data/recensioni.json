@@ -1,4 +1,12 @@
 {
   "version": 1,
-  "reviews": []
+  "reviews": [
+    {
+      "name": "Nelson",
+      "rating": 5,
+      "text": "Prodotto eccellente, miscela personalizzata e triturata come da mia richiesta",
+      "date": "2026-12-03",
+      "approved": true
+    }
+  ]
 }
