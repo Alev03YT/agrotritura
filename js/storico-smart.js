@@ -10,6 +10,7 @@ const value=id=>$(id)?.value?.trim()||'';
 const label=id=>$(id)?.textContent?.trim()||'';
 const get=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[]}catch{return []}};
 function snapshot(){
+ if(window.atCommercialQuoteValid&&!window.atCommercialQuoteValid())return false;
  if(!$('result')||$('result').classList.contains('hidden')||($('error')&&!$('error').classList.contains('hidden')))return false;
  const tot=number(label('grandTotal')),kg=number(label('suggestedKg'));
  if(!(tot>0)||!(kg>0))return false;

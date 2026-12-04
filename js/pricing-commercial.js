@@ -1,0 +1,42 @@
+/* AgroTritura — motore preventivi commerciali v1. */
+(function(root){
+'use strict';
+const defaults={mode:'competitive',workPerQ:7.5,minWork:10,extraWork:0,minProfit:5,minimumRate:5,standardExtra:5,rates:[20,18,15,12,10]};
+const finite=(x)=>Number.isFinite(x)&&x>=0;
+const tier=q=>q>=1000?4:q>=500?3:q>=250?2:q>=100?1:0;
+const moneyRound=n=>Math.round((n+1e-9)*100)/100;
+const up=n=>Math.ceil(n*2-1e-8)/2;
+function settings(raw={}){
+ const x={...defaults,...raw};for(const k of ['workPerQ','minWork','extraWork','minProfit','minimumRate','standardExtra'])if(!finite(x[k]))x[k]=defaults[k];
+ if(!Array.isArray(x.rates)||x.rates.length!==5||!x.rates.every(finite))x.rates=[...defaults.rates];
+ if(!['standard','competitive','minimum'].includes(x.mode))x.mode=defaults.mode;
+ return x;
+}
+function evaluate(f,cfg,inventory,raw={},key=n=>n){
+ const p=settings(raw),q=f.totalKg;
+ if(!Number.isFinite(q)||q<=0||!f.rows.length||!finite(f.transport)||!finite(f.totalProducts)||!finite(f.deliveryCost)||Math.abs(f.rows.reduce((a,r)=>a+r.kg,0)-q)>.011)throw Error('Quantità o importi non validi.');
+ let usedCost=0,shopping=0,unknown=false;const seen=new Set();
+ const rows=f.rows.map(r=>{
+  const k=key(r.name);if(seen.has(k)||!Number.isFinite(r.kg)||r.kg<=0)throw Error('Ingrediente duplicato o quantità non valida: '+r.name);seen.add(k);
+  const c=cfg[k]||cfg[r.name]||{},stock=Number(inventory[k]??0),packKg=Number(c.packKg),packPrice=Number(c.packPrice);
+  if(!finite(stock)||!Number.isFinite(packKg)||packKg<=0||!Number.isFinite(packPrice)||packPrice<=0){unknown=true;return{...r,stock:finite(stock)?stock:0,packKg,packPrice,unknown:true,provisional:!!c.provisional};}
+  const costKg=packPrice/packKg,shortage=Math.max(0,r.kg-stock),packs=Math.max(0,Math.ceil(shortage/packKg-1e-9)),spend=packs*packPrice,used=r.kg*costKg;
+  usedCost+=used;shopping+=spend;return{...r,stock,packKg,packPrice,costKg,packs,spend,usedCost:used,finalStock:Math.max(0,stock+packs*packKg-r.kg),provisional:!!c.provisional};
+ });
+ const work=moneyRound(Math.max(p.minWork,p.workPerQ*q/100)+p.extraWork),shortfall=Math.max(0,f.deliveryCost-f.transport),baseRate=p.rates[tier(q)];
+ const rates={standard:baseRate+p.standardExtra,competitive:baseRate,minimum:Math.min(p.minimumRate,baseRate)};
+ const options={};for(const mode of Object.keys(rates)){
+  const profit=moneyRound(Math.max(p.minProfit,rates[mode]*q/100));
+  const economicFloor=usedCost+work+profit+shortfall,cashFloor=shopping+work+profit+shortfall;
+  const goods=up(Math.max(economicFloor,cashFloor));const total=moneyRound(goods+f.transport);
+  options[mode]={rate:rates[mode],profit,economicFloor,cashFloor,goods,total,perQ:goods/q*100,net:goods-usedCost-work+f.transport-f.deliveryCost,cash:goods-shopping-work+f.transport-f.deliveryCost};
+ }
+ const a=options[p.mode];return{rows,unknown,provisional:rows.some(r=>r.provisional),usedCost,shopping,work,shortfall,options,mode:p.mode,protectedGoods:a.goods,protectedTotal:a.total,gross:a.net,cash:a.cash,capital:shopping-usedCost,profit:a.profit};
+}
+function affordable(build,evaluateQuote,budget){
+ let best=0;for(const [lo,hi] of [[1,99],[100,249],[250,499],[500,999],[1000,1000000]]){
+  let a=lo,b=hi;while(a<=b){const mid=Math.floor((a+b)/2),e=evaluateQuote(build(mid));if(e.unknown)throw Error('Costi di acquisto mancanti: inserisci una quantità per configurarli.');if(e.protectedTotal<=budget+1e-8){best=Math.max(best,mid);a=mid+1}else b=mid-1}
+ }return best;
+}
+root.ATCommercialPricing={defaults,settings,evaluate,affordable,moneyRound,tier};
+})(typeof window==='undefined'?globalThis:window);
