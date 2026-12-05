@@ -15,11 +15,12 @@ function snapshot(){
  const tot=number(label('grandTotal')),kg=number(label('suggestedKg'));
  if(!(tot>0)||!(kg>0))return false;
  const testo=$('copy')?.dataset.text||'';
- const prodotto=value('product')||'Mix personalizzato';
+ const context=window.atCommercialQuoteContext?.();
+ const prodotto=context?.prodotto||value('product')||'Mix personalizzato';
  const cliente=value('name')||'Cliente non indicato';
  const t={cliente,telefono:value('phone'),indirizzo:value('address'),prodotto,kg,tot,totale:tot,
    trasporto:number(label('transportTotal')),merce:number(label('goodsTotal')),composizione:label('composition'),testo,
-   sorgente:value('msg'),fixed:value('msg').includes('🧩 Ingredienti')};
+   sorgente:context?.guided?'Preventivo da budget – '+context.animale+' – '+context.capi+' capi':value('msg'),animale:context?.animale||'',capi:context?.capi||0,modalita:context?.modalita||'',fixed:value('msg').includes('🧩 Ingredienti')};
  const fingerprint=JSON.stringify([t.cliente,t.telefono,t.prodotto,t.kg,t.trasporto,t.composizione,t.sorgente]);
  let history=get(),existing=history.find(x=>x.fingerprint===fingerprint&&Date.now()-new Date(x.date||0).getTime()<15*60000);
  if(existing){Object.assign(existing,t,{fingerprint,date:new Date().toISOString()})}
