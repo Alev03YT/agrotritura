@@ -15,7 +15,7 @@ function select(animal,choice,count,budget){
  return {animal:c.animal,count,mixName:mix?c.mix:c.complete,goal:mix?'Miscela personalizzata – idoneità da verificare':'Fornitura di mangime completo secondo etichetta',needsReview:mix,ingredients:(mix?c.recipe:[[c.complete,100]]).map(([name,pct])=>({name,pct})),prices:{[c.complete]:c.price}};
 }
 function compare(build,evaluate,budget,engine){
- const offers={};for(const mode of ['standard','competitive','minimum']){
+ const offers={};for(const mode of Object.keys(engine.modes)){
   const q=engine.affordable(build,f=>evaluate(f,mode),budget);
   if(q>0){const f=build(q),e=evaluate(f,mode);if(e.unknown||e.protectedTotal>budget+1e-8)throw Error('Proposta oltre budget o costi non verificati.');offers[mode]={f,e}}
   else offers[mode]=null;

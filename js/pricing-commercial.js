@@ -1,7 +1,8 @@
-/* AgroTritura — motore preventivi commerciali v1. */
+/* AgroTritura — motore preventivi commerciali v2. */
 (function(root){
 'use strict';
 const defaults={mode:'competitive',workPerQ:7.5,minWork:10,extraWork:0,minProfit:5,minimumRate:5,standardExtra:5,rates:[20,18,15,12,10]};
+const modes={standard:'Standard',competitive:'Competitivo',flex1:'Agevolato 1',flex2:'Agevolato 2',flex3:'Agevolato 3',flex4:'Agevolato 4',minimum:'Minimo protetto'};
 const finite=(x)=>Number.isFinite(x)&&x>=0;
 const tier=q=>q>=1000?4:q>=500?3:q>=250?2:q>=100?1:0;
 const moneyRound=n=>Math.round((n+1e-9)*100)/100;
@@ -9,7 +10,7 @@ const up=n=>Math.ceil(n*2-1e-8)/2;
 function settings(raw={}){
  const x={...defaults,...raw};for(const k of ['workPerQ','minWork','extraWork','minProfit','minimumRate','standardExtra'])if(!finite(x[k]))x[k]=defaults[k];
  if(!Array.isArray(x.rates)||x.rates.length!==5||!x.rates.every(finite))x.rates=[...defaults.rates];
- if(!['standard','competitive','minimum'].includes(x.mode))x.mode=defaults.mode;
+ if(!Object.prototype.hasOwnProperty.call(modes,x.mode))x.mode=defaults.mode;
  return x;
 }
 function evaluate(f,cfg,inventory,raw={},key=n=>n){
@@ -24,7 +25,8 @@ function evaluate(f,cfg,inventory,raw={},key=n=>n){
   usedCost+=used;shopping+=spend;return{...r,stock,packKg,packPrice,costKg,packs,spend,usedCost:used,finalStock:Math.max(0,stock+packs*packKg-r.kg),provisional:!!c.provisional};
  });
  const work=moneyRound(Math.max(p.minWork,p.workPerQ*q/100)+p.extraWork),shortfall=Math.max(0,f.deliveryCost-f.transport),baseRate=p.rates[tier(q)];
- const rates={standard:baseRate+p.standardExtra,competitive:baseRate,minimum:Math.min(p.minimumRate,baseRate)};
+ const floorRate=Math.min(p.minimumRate,baseRate),span=baseRate-floorRate;
+ const rates={standard:baseRate+p.standardExtra,competitive:baseRate,flex1:floorRate+span*.8,flex2:floorRate+span*.6,flex3:floorRate+span*.4,flex4:floorRate+span*.2,minimum:floorRate};
  const options={};for(const mode of Object.keys(rates)){
   const profit=moneyRound(Math.max(p.minProfit,rates[mode]*q/100));
   const economicFloor=usedCost+work+profit+shortfall,cashFloor=shopping+work+profit+shortfall;
@@ -38,5 +40,5 @@ function affordable(build,evaluateQuote,budget){
   let a=lo,b=hi;while(a<=b){const mid=Math.floor((a+b)/2),e=evaluateQuote(build(mid));if(e.unknown)throw Error('Costi di acquisto mancanti: inserisci una quantità per configurarli.');if(e.protectedTotal<=budget+1e-8){best=Math.max(best,mid);a=mid+1}else b=mid-1}
  }return best;
 }
-root.ATCommercialPricing={defaults,settings,evaluate,affordable,moneyRound,tier};
+root.ATCommercialPricing={defaults,modes,settings,evaluate,affordable,moneyRound,tier};
 })(typeof window==='undefined'?globalThis:window);
