@@ -17,7 +17,7 @@
  .noPrint{display:none!important}
  .head{display:flex!important}.info{display:grid!important;grid-template-columns:1fr 1fr!important}
 }
-</style></head>
+</style><link rel="stylesheet" href="css/transport.css?v=1"></head>
 <body>
 <header class="top"><div class="topin"><div class="brand"><img src="img/IMG-20260216-WA0000.jpg"><div><b>AgroTritura</b><br><small>Generatore preventivi</small></div></div><button id="logout" class="btn soft">Esci</button></div></header>
 <main>
@@ -25,7 +25,7 @@
 <section id="app" class="hidden">
 <div class="card"><h2>Cliente</h2><div class="grid"><div><label>Nome / Azienda</label><input id="cliente"></div><div><label>Telefono</label><input id="telefono"></div><div><label>Indirizzo</label><input id="indirizzo"></div><div><label>Destinazione</label><input id="destinazione"></div><div><label>Consegna</label><select id="consegna"><option>A domicilio</option><option>Ritiro in sede</option><option>Da definire</option></select></div><div><label>Granulometria</label><select id="granulometria"><option>Da definire</option><option>Fine</option><option>Media</option><option>Grossa</option></select></div></div></div>
 <div class="card"><h2>Prodotti</h2><div id="products"></div><button id="add" class="btn soft">+ Aggiungi prodotto</button></div>
-<div class="card"><h2>Trasporto e note</h2><div class="grid"><div><label>Distanza sola andata (km)</label><input id="km" type="number" step="0.1"></div><div><label>Trasporto A/R (€)</label><input id="trasporto" type="number" step="0.01" value="0"></div></div><label style="margin-top:12px">Note aggiuntive</label><textarea id="note"></textarea></div>
+<div class="card"><h2>Trasporto e note</h2><div class="grid"><div><label>Distanza sola andata (km)</label><input id="km" type="number" step="0.1"></div><div><label>Trasporto A/R (€)</label><input id="trasporto" type="number" step="0.01" value="0"><small>Verifica i costi nel calcolatore trasporto.</small></div></div><label style="margin-top:12px">Note aggiuntive</label><textarea id="note"></textarea></div>
 <div class="card"><div class="sum"><span>Totale merce (sconto ${d.discount}%)</span><b id="merce">€ 0,00</b></div><div class="sum"><span>Trasporto</span><b id="tr">€ 0,00</b></div><div class="sum total"><span>TOTALE</span><span id="tot">€ 0,00</span></div></div>
 <section id="printSection" class="card"><h2 class="noPrint">Anteprima PDF</h2><div id="preview" class="preview"></div></section>
 <div class="card noPrint"><h2>Archivio sul telefono</h2><button id="save" class="btn soft">Salva</button> <button id="newq" class="btn soft">Nuovo</button><div id="archive"></div></div>
@@ -42,4 +42,4 @@ $('enter').onclick=()=>{$('pin').value==='2026'?(localStorage.setItem('agro_ok',
 function archive(){let a=JSON.parse(localStorage.getItem('agro_quotes')||'[]');$('archive').innerHTML=a.map((q,i)=>`<div class="archiveItem"><b>${q.numero} - ${q.cliente||'Cliente'}</b><br><small>${eur(q.tot)}</small><br><button class="btn soft openq" data-i="${i}">Apri</button> <button class="btn danger delq" data-i="${i}">Elimina</button></div>`).join('');document.querySelectorAll('.openq').forEach(b=>b.onclick=()=>load(a[b.dataset.i]));document.querySelectorAll('.delq').forEach(b=>b.onclick=()=>{a.splice(b.dataset.i,1);localStorage.setItem('agro_quotes',JSON.stringify(a));archive()})}
 function load(q){archived=true;current=q.numero;['cliente','telefono','indirizzo','destinazione','km','note'].forEach(i=>$(i).value=q[i]||'');$('consegna').value=q.consegna||'A domicilio';$('granulometria').value=q.granulometria||'Da definire';$('trasporto').value=q.tr||0;$('products').innerHTML='';q.rows.forEach(r=>add({...r,base:r.pr}));render();scrollTo(0,0)}
 add({p:'Mais',q:65});add({p:'Frumento',q:25});add({p:'Orzo',q:10});localStorage.getItem('agro_ok')==='1'?show():$('logout').classList.add('hidden');render();})();
-</script></body></html>
+</script><div id="atTransportMount" class="at-transport-standalone" data-manual="true"></div><script src="js/transport-core.js?v=1"></script><script src="js/transport-ui.js?v=1"></script></body></html>

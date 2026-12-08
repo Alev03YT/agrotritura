@@ -73,7 +73,7 @@
     const trasporto = dati.trasporto?.costo;
     righe.push('', '🚚 Trasporto / Distanza',
       `- KM sola andata (${kmMode}): ${dati.km ? String(dati.km).replace('.', ',') : 'Non indicati'}`,
-      `- Trasporto stimato A/R: ${trasporto == null ? 'Da definire' : formatMoney(trasporto)}`,
+      `- Trasporto stimato A/R: ${trasporto == null ? 'Da definire' : formatMoney(trasporto)}`,...(dati.modalita==='consegna'&&dati.km<=15&&dati.merce>100?['- Eventuale gratuità entro 15 km soggetta a conferma']:[]),
       '', '📝 Note', note, '', '🔁 Fonte: https://agrotritura.it/'
     );
 
