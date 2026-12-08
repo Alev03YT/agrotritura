@@ -28,7 +28,7 @@
 </section>
 <section class="card">
 <div class="fields">
-<label>Nome<input id="name"></label><label>Telefono<input id="phone"></label><label>Indirizzo<input id="address"></label>
+<label>Nome<input id="name"></label><label>Telefono<input id="phone"></label><label>Buono campione (facoltativo)<input id="atSampleCoupon" placeholder="Codice CP-…"><small id="atSampleCouponStatus"></small></label><label>Indirizzo<input id="address"></label>
 <label id="atProductField">Prodotto<select id="product"><option>Mais</option><option>Orzo</option><option>Frumento</option><option>Grana verde</option><option>Mangime ovaiole completo</option><option>Fonte di calcio / grit</option><option>Mix personalizzato</option><option>Altro / da definire</option></select></label>
 <label id="atQuantityField">Quantità richiesta (kg, facoltativa)<input id="minKg" type="number" min="0" step="1"></label>
 <label id="budgetLabel">Budget massimo (€) facoltativo<input id="budget" type="number" min="0" step="1"></label>
@@ -61,7 +61,8 @@ $('#analyze').onclick=()=>{try{parse()}catch(e){err(e.message)}};$('#calculate')
 </script>
 <script src="js/pricing-commercial.js?v=2"></script>
 <script src="js/budget-guide.js?v=2"></script>
-<script src="js/preventivi-pdf.js?v=9"></script>
+<script src="js/samples-core.js?v=1"></script>
+<script src="js/preventivi-pdf.js?v=10"></script>
 <script src="js/importa-richiesta-whatsapp.js?v=6"></script>
-<script src="js/storico-smart.js?v=3"></script>
+<script src="js/storico-smart.js?v=4"></script>
 </body></html>

@@ -1,0 +1,23 @@
+{
+  "active": true,
+  "formats": [
+    {
+      "kg": 3,
+      "price": 4.5
+    },
+    {
+      "kg": 5,
+      "price": 6
+    },
+    {
+      "kg": 10,
+      "price": 10
+    }
+  ],
+  "coupon": {
+    "kg": 5,
+    "amount": 3,
+    "minKg": 75,
+    "days": 30
+  }
+}
