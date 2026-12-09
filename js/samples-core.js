@@ -19,15 +19,29 @@ function settings(x){
 const getConfig=()=>settings(read(CONF,defaults)),records=()=>read(KEY,[]);
 function saveConfig(x){const c=settings(x);write(CONF,c);return c}
 function id(){return 'CP-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase()}
+// Same financial checks for quotes and actual sales; quote calculation is read-only.
+function quote(input,cfg,inventory={},settingsOverride=getConfig()){
+ const c=settingsOverride,p=phone(input.phone),fmt=c.formats.find(x=>x.kg===Number(input.kg)),rows=input.rows;
+ if(!c.active||!fmt||!p||p.length<8||!String(input.customer||'').trim()||!String(input.product||'').trim())throw Error('Completa cliente, telefono, formato e prodotto.');
+ if(!Array.isArray(rows)||!rows.length||rows.some(r=>!r.name||!Number.isFinite(r.kg)||r.kg<=0)||new Set(rows.map(r=>r.name)).size!==rows.length||Math.abs(rows.reduce((s,r)=>s+r.kg,0)-fmt.kg)>.0005)throw Error('Ingredienti univoci e kg totali uguali al formato.');
+ let cost=0,shopping=0;const detailed=rows.map(r=>{const k=cfg[r.name];if(!k||!Number.isFinite(Number(k.packKg))||!Number.isFinite(Number(k.packPrice))||!(Number(k.packKg)>0)||!(Number(k.packPrice)>0)||k.provisional)throw Error('Verifica il costo reale in Magazzino: '+r.name);const unit=Number(k.packPrice)/Number(k.packKg);cost+=r.kg*unit;const shortage=Math.max(0,r.kg-Math.max(0,Number(inventory[r.name])||0));const packs=Math.ceil(shortage/Number(k.packKg)-1e-10);shopping+=packs*Number(k.packPrice);return{...r,unit,shortage,packs}});
+ const extra=Number(input.extra),paid=Number(input.paid),mode=String(input.deliveryMode||'pickup'),fee=Number(input.deliveryFee??0),deliveryCost=Number(input.deliveryCost??0);
+ if(!['pickup','delivery'].includes(mode)||!Number.isFinite(extra)||extra<0||!Number.isFinite(paid)||paid<=0||!Number.isFinite(fee)||fee<0||!Number.isFinite(deliveryCost)||deliveryCost<0)throw Error('Prezzo o costi non validi.');
+ if(mode==='delivery'&&(input.deliveryFee===''||input.deliveryCost===''||input.deliveryFee==null||input.deliveryCost==null))throw Error('Inserisci tariffa e costo effettivo della consegna, anche se gratuita.');
+ if(mode==='pickup'&&(fee!==0||deliveryCost!==0))throw Error('Per il ritiro i costi di consegna devono essere zero.');
+ const total=round(paid+fee),minimum=Math.ceil((cost+extra+deliveryCost)*100-1e-8)/100,cashMinimum=Math.ceil((Math.max(cost,shopping)+extra+deliveryCost)*100-1e-8)/100;
+ if(total+1e-8<minimum)throw Error('Prezzo sotto costo: totale minimo '+minimum.toFixed(2)+' €. Verifica prezzo e trasporto.');
+ return {kg:fmt.kg,paid:round(paid),extra:round(extra),cost:round(cost),shopping:round(shopping),deliveryMode:mode,deliveryFee:round(fee),deliveryCost:round(deliveryCost),total,minimum,cashMinimum,margin:round(total-cost-extra-deliveryCost),cash:round(total-shopping-extra-deliveryCost),rows:detailed,couponEligible:c.coupon.amount>0&&!records().some(r=>r.phone===p&&r.coupon),coupon:c.coupon};
+}
 function add(input,cfg){
  const c=getConfig(),p=phone(input.phone),fmt=c.formats.find(x=>x.kg===Number(input.kg)),rows=input.rows;
  if(!c.active||!fmt||!p||p.length<8||!input.customer.trim()||!input.product.trim()||!input.lot.trim()||!input.labelVerified)throw Error('Completa cliente, telefono, formato, prodotto, lotto e verifica etichetta.');
  if(!Array.isArray(rows)||!rows.length||rows.some(r=>!r.name||!Number.isFinite(r.kg)||r.kg<=0)||new Set(rows.map(r=>r.name)).size!==rows.length||Math.abs(rows.reduce((s,r)=>s+r.kg,0)-fmt.kg)>.0005)throw Error('Ingredienti univoci e kg totali uguali al formato.');
  let cost=0;const detailed=rows.map(r=>{const k=cfg[r.name];if(!k||!(Number(k.packKg)>0)||!(Number(k.packPrice)>0)||k.provisional)throw Error('Verifica il costo reale in Magazzino: '+r.name);const unit=Number(k.packPrice)/Number(k.packKg);cost+=r.kg*unit;return{...r,unit}});
- const extra=Number(input.extra),paid=Number(input.paid);
- if(!Number.isFinite(extra)||extra<0||!Number.isFinite(paid)||paid<=0||paid+1e-8<cost+extra)throw Error('Prezzo sotto costo o costi non validi. Aumenta il prezzo prima di registrare.');
+ const financial=quote(input,cfg,read(STOCK,{}));const extra=financial.extra,paid=financial.paid;
  const all=records(),existing=all.some(r=>r.phone===p&&r.coupon);
- const now=new Date(),record={id:id(),date:now.toISOString(),customer:input.customer.trim(),phone:p,product:input.product.trim(),lot:input.lot.trim(),granulometry:input.granulometry,animal:String(input.animal||'').trim().slice(0,100),count:Number(input.count)||0,delivery:String(input.delivery||'').trim().slice(0,120),town:String(input.town||'').trim().slice(0,150),attribution:String(input.attribution||'').trim().slice(0,200),kg:fmt.kg,paid:round(paid),cost:round(cost),extra:round(extra),rows:detailed,stockStatus:'pending',coupon:!existing&&c.coupon.amount>0?{code:id(),amount:c.coupon.amount,minKg:c.coupon.minKg,expires:new Date(now.getTime()+c.coupon.days*86400000).toISOString(),state:'available'}:null};
+ if(input.quoteRef&&all.some(r=>r.quoteRef===input.quoteRef))throw Error('Questo preventivo è già stato registrato come vendita.');
+ const now=new Date(),record={id:id(),date:now.toISOString(),customer:input.customer.trim(),phone:p,product:input.product.trim(),lot:input.lot.trim(),granulometry:input.granulometry,animal:String(input.animal||'').trim().slice(0,100),count:Number(input.count)||0,delivery:String(input.delivery||'').trim().slice(0,120),town:String(input.town||'').trim().slice(0,150),attribution:String(input.attribution||'').trim().slice(0,200),kg:fmt.kg,paid:financial.paid,cost:financial.cost,extra:financial.extra,deliveryMode:financial.deliveryMode,deliveryFee:financial.deliveryFee,deliveryCost:financial.deliveryCost,total:financial.total,quoteRef:String(input.quoteRef||'').trim().slice(0,80),rows:detailed,stockStatus:'pending',coupon:!existing&&c.coupon.amount>0?{code:id(),amount:c.coupon.amount,minKg:c.coupon.minKg,expires:new Date(now.getTime()+c.coupon.days*86400000).toISOString(),state:'available'}:null};
  all.unshift(record);write(KEY,all);return record;
 }
 function recover(){
@@ -92,5 +106,5 @@ function request(raw,cfg=getConfig()){
  const a=t.match(/(?:^|\n)(?:📊\s*Provenienza:|-\s*Provenienza campagna:)\s*([^\n]+)/u)?.[1]?.trim()||'',campaign=pick('Campagna');
  return {kg,price:fmt.price,quoted:pick('Prezzo indicativo'),product,grain:pick('Granulometria'),animal:pick('Animali'),count:Number.isSafeInteger(count)&&count>0?count:0,delivery,town:pick('Comune'),customer:pick('Nome'),phone:pick('Telefono'),attribution:a+(campaign?' / '+campaign:'')};
 }
-root.ATSamples={defaults,settings,getConfig,saveConfig,records,add,deduct,recover,markAlreadyDeducted,find,discount,redeem,phone,scale,request,KEY};
+root.ATSamples={defaults,settings,getConfig,saveConfig,records,add,deduct,recover,markAlreadyDeducted,find,discount,redeem,phone,scale,request,quote,KEY};
 })(typeof window==='undefined'?globalThis:window);
