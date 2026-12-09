@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const KEY='at_samples_v1',CONF='at_samples_config_v1',STOCK='at_inventory_v3',MOVES='at_inventory_movements_v1',JOURNAL='at_sample_stock_journal_v1';
-const defaults={active:true,formats:[{kg:3,price:4.5},{kg:5,price:6},{kg:10,price:10}],coupon:{kg:5,amount:3,minKg:75,days:30}};
+const defaults={active:true,formats:[{kg:3,price:4.5},{kg:5,price:6},{kg:10,price:10}],coupon:{allFormats:true,amount:3,minKg:75,days:30}};
 const round=n=>Math.round((n+1e-9)*100)/100,kgRound=n=>Math.round((n+1e-9)*1000)/1000;
 const phone=s=>{let n=String(s||'').replace(/\D/g,'');if(n.startsWith('0039'))n=n.slice(4);else if(n.startsWith('39')&&n.length===12)n=n.slice(2);return n};
 const code=s=>String(s||'').trim().toUpperCase();
@@ -12,8 +12,8 @@ function settings(x){
  if(!x||typeof x.active!=='boolean'||!Array.isArray(x.formats)||!x.formats.length||x.formats.length>12)throw Error('Configurazione non valida.');
  const formats=x.formats.map(f=>({kg:Number(f.kg),price:Number(f.price)}));
  if(formats.some(f=>!Number.isFinite(f.kg)||f.kg<=0||!Number.isFinite(f.price)||f.price<=0)||new Set(formats.map(f=>f.kg)).size!==formats.length)throw Error('Formati o prezzi non validi.');
- const c=x.coupon||{},coupon={kg:Number(c.kg),amount:Number(c.amount),minKg:Number(c.minKg),days:Number(c.days)};
- if(!formats.some(f=>f.kg===coupon.kg)||!Number.isFinite(coupon.amount)||coupon.amount<0||!Number.isFinite(coupon.minKg)||coupon.minKg<=0||!Number.isSafeInteger(coupon.days)||coupon.days<1||coupon.days>365)throw Error('Condizioni buono non valide.');
+ const c=x.coupon||{},coupon={allFormats:true,amount:Number(c.amount),minKg:Number(c.minKg),days:Number(c.days)};
+ if(!Number.isFinite(coupon.amount)||coupon.amount<0||!Number.isFinite(coupon.minKg)||coupon.minKg<=0||!Number.isSafeInteger(coupon.days)||coupon.days<1||coupon.days>365)throw Error('Condizioni buono non valide.');
  return {active:x.active,formats:formats.sort((a,b)=>a.kg-b.kg),coupon};
 }
 const getConfig=()=>settings(read(CONF,defaults)),records=()=>read(KEY,[]);
@@ -27,7 +27,7 @@ function add(input,cfg){
  const extra=Number(input.extra),paid=Number(input.paid);
  if(!Number.isFinite(extra)||extra<0||!Number.isFinite(paid)||paid<=0||paid+1e-8<cost+extra)throw Error('Prezzo sotto costo o costi non validi. Aumenta il prezzo prima di registrare.');
  const all=records(),existing=all.some(r=>r.phone===p&&r.coupon);
- const now=new Date(),record={id:id(),date:now.toISOString(),customer:input.customer.trim(),phone:p,product:input.product.trim(),lot:input.lot.trim(),granulometry:input.granulometry,kg:fmt.kg,paid:round(paid),cost:round(cost),extra:round(extra),rows:detailed,stockStatus:'pending',coupon:!existing&&fmt.kg===c.coupon.kg&&c.coupon.amount>0?{code:id(),amount:c.coupon.amount,minKg:c.coupon.minKg,expires:new Date(now.getTime()+c.coupon.days*86400000).toISOString(),state:'available'}:null};
+ const now=new Date(),record={id:id(),date:now.toISOString(),customer:input.customer.trim(),phone:p,product:input.product.trim(),lot:input.lot.trim(),granulometry:input.granulometry,animal:String(input.animal||'').trim().slice(0,100),count:Number(input.count)||0,delivery:String(input.delivery||'').trim().slice(0,120),town:String(input.town||'').trim().slice(0,150),attribution:String(input.attribution||'').trim().slice(0,200),kg:fmt.kg,paid:round(paid),cost:round(cost),extra:round(extra),rows:detailed,stockStatus:'pending',coupon:!existing&&c.coupon.amount>0?{code:id(),amount:c.coupon.amount,minKg:c.coupon.minKg,expires:new Date(now.getTime()+c.coupon.days*86400000).toISOString(),state:'available'}:null};
  all.unshift(record);write(KEY,all);return record;
 }
 function recover(){
@@ -55,7 +55,7 @@ function find(raw,p,q,now=Date.now()){
  const v=r.coupon;if(r.phone!==n||!n)return{ok:false,reason:'Telefono non corrispondente.'};
  if(v.state!=='available')return{ok:false,reason:'Buono già utilizzato o riservato.'};
  if(Date.parse(v.expires)<=now)return{ok:false,reason:'Buono scaduto.'};
- if(q<v.minKg)return{ok:false,reason:'Ordine minimo '+v.minKg+' kg.'};
+ if(!Number.isFinite(Number(q))||Number(q)<v.minKg)return{ok:false,reason:'Ordine minimo '+v.minKg+' kg.'};
  return{ok:true,coupon:v,record:r};
 }
 function discount(e,f,raw,p,now){
@@ -71,5 +71,26 @@ function redeem(raw,p,q,ref,amount){
  const all=records();if(all.some(r=>r.coupon?.orderRef===String(ref).trim()))throw Error('Ordine già associato a un buono.');
  const r=all.find(x=>x.id===result.record.id);r.coupon={...r.coupon,state:'redeemed',orderRef:String(ref).trim(),redeemedAt:new Date().toISOString()};write(KEY,all);
 }
-root.ATSamples={defaults,settings,getConfig,saveConfig,records,add,deduct,recover,markAlreadyDeducted,find,discount,redeem,phone,KEY};
+// Formulation only: allocate whole grams with largest remainder.
+function scale(rows,kg,percent=false){
+ if(!Number.isFinite(kg)||kg<=0||Math.abs(kg*1000-Math.round(kg*1000))>1e-6||!Number.isSafeInteger(Math.round(kg*1000)))throw Error('Peso formato non valido.');
+ if(!Array.isArray(rows)||!rows.length||rows.some(r=>!r.name||!Number.isFinite(r.kg)||r.kg<=0)||new Set(rows.map(r=>r.name)).size!==rows.length)throw Error('Inserisci ingredienti distinti e valori positivi.');
+ const sum=rows.reduce((s,r)=>s+r.kg,0);if(!Number.isFinite(sum)||sum<=0||percent&&Math.abs(sum-100)>.00001)throw Error('Le percentuali devono sommare esattamente a 100%.');
+ const grams=Math.round(kg*1000),out=rows.map((r,i)=>{const exact=grams*r.kg/sum;return{name:r.name,grams:Math.floor(exact),rest:exact-Math.floor(exact),i}});
+ const missing=grams-out.reduce((s,r)=>s+r.grams,0);
+ [...out].sort((a,b)=>b.rest-a.rest||a.i-b.i).slice(0,missing).forEach(r=>r.grams++);
+ if(out.some(r=>r.grams<=0))throw Error('Un ingrediente è inferiore a 1 grammo: modifica la ricetta o il formato.');
+ return out.map(r=>({name:r.name,kg:r.grams/1000}));
+}
+function request(raw,cfg=getConfig()){
+ const t=String(raw||'').replace(/\r\n?/g,'\n');if(!/richiesta formato prova|vorrei un formato prova/i.test(t))throw Error('Incolla una richiesta formato prova AgroTritura.');
+ const pick=l=>{const line=t.split('\n').map(s=>s.trim().replace(/^[-•]\s*/, '')).find(s=>s.toLowerCase().startsWith(l.toLowerCase()+':'));return line?line.slice(l.length+1).trim():''};
+ const m=pick('Formato').match(/^(\d+(?:[,.]\d+)?)\s*kg$/i),kg=m?Number(m[1].replace(',','.')):0,fmt=cfg.formats.find(f=>f.kg===kg);
+ if(!fmt)throw Error('Formato non disponibile nelle impostazioni locali.');
+ const product=pick('Prodotto');if(!product)throw Error('Prodotto mancante.');
+ const count=Number(pick('Numero')||0);const delivery=pick('Modalità')||t.split('\n').map(l=>l.trim()).find(l=>/^(Ritiro a |Consegna da concordare)/i.test(l))||'';
+ const a=t.match(/(?:^|\n)(?:📊\s*Provenienza:|-\s*Provenienza campagna:)\s*([^\n]+)/u)?.[1]?.trim()||'',campaign=pick('Campagna');
+ return {kg,price:fmt.price,quoted:pick('Prezzo indicativo'),product,grain:pick('Granulometria'),animal:pick('Animali'),count:Number.isSafeInteger(count)&&count>0?count:0,delivery,town:pick('Comune'),customer:pick('Nome'),phone:pick('Telefono'),attribution:a+(campaign?' / '+campaign:'')};
+}
+root.ATSamples={defaults,settings,getConfig,saveConfig,records,add,deduct,recover,markAlreadyDeducted,find,discount,redeem,phone,scale,request,KEY};
 })(typeof window==='undefined'?globalThis:window);

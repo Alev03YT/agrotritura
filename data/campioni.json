@@ -15,9 +15,9 @@
     }
   ],
   "coupon": {
-    "kg": 5,
     "amount": 3,
     "minKg": 75,
-    "days": 30
+    "days": 30,
+    "allFormats": true
   }
 }
