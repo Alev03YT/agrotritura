@@ -79,7 +79,7 @@
    '🧩 Ingredienti',
    ...rows.map(r => '- ' + r.name + ': ' + decimal(r.kg) + ' kg × ' + r.unit.toFixed(4).replace('.', ',') + ' €/kg = ' + decimal(r.kg * r.unit) + ' € (' + r.pct + '%)'),
    '', '💰 Totale prodotti: ' + decimal(subtotal) + ' €', '',
-   '🚚 Trasporto', '- Trasporto stimato A/R: 0,00 €', '', '💶 Sconto', '- Sconto quantità applicato: '+discount+'%', '- Totale prodotti prima dello sconto: '+decimal(baseTotal)+' €'
+   '🚚 Trasporto', '- Trasporto stimato A/R: 0,00 €', '', '💶 Sconto', '- Sconto quantità applicato: '+discount+'%', '- Totale prodotti prima dello sconto: '+decimal(baseTotal)+' €', ...(t.match(/(?:^|\n)(📊 Provenienza: [^\r\n]+(?:\n- Campagna: [a-z0-9][a-z0-9_-]{0,47})?)\s*$/u)?.[1]?['',t.match(/(?:^|\n)(📊 Provenienza: [^\r\n]+(?:\n- Campagna: [a-z0-9][a-z0-9_-]{0,47})?)\s*$/u)[1]]:[])
   ].join('\n');
   return {normalized, rows, product, totalKg, subtotal};
  }

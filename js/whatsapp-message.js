@@ -50,7 +50,7 @@
     }
 
     const righe = [
-      '📄 DATI PER PREVENTIVO — AgroTritura', '',
+      '🌾 AGROTRITURA — RICHIESTA PREVENTIVO', '',
       '👤 Cliente',
       `- Nome: ${nome}`,
       `- Telefono: ${telefono}`,
