@@ -74,7 +74,7 @@
   const normalized = [
    '📄 DATI PER PREVENTIVO — AgroTritura', '',
    '📦 Formulazione',
-   '- Nome mix: ' + product,
+   '- Nome mix: ' + product,...(field(t,'Animale')?['- Animale: '+saneLabel(field(t,'Animale'))]:[]),
    '- Quantità totale: ' + decimal(totalKg) + ' kg', '',
    '🧩 Ingredienti',
    ...rows.map(r => '- ' + r.name + ': ' + decimal(r.kg) + ' kg × ' + r.unit.toFixed(4).replace('.', ',') + ' €/kg = ' + decimal(r.kg * r.unit) + ' € (' + r.pct + '%)'),

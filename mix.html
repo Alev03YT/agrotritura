@@ -348,7 +348,7 @@
                 ['Fonte di calcio / grit', 5, 'Contribuisce al corretto apporto minerale necessario alle ovaiole.']
               ],
               why: 'È pensata per evitare una razione composta esclusivamente da cereali: mantiene una buona base energetica e include una quota di mangime completo e una fonte minerale.',
-              metrics: { Energia: 88, Proteine: 72, Calcio: 92, Fibre: 58 }
+              metrics: {}
             },
             guscio: {
               label: 'Favorire gusci più robusti',
@@ -363,7 +363,7 @@
                 ['Fonte di calcio / grit', 7, 'Quota minerale da gestire con attenzione in base al prodotto utilizzato.']
               ],
               why: 'La quota di mangime completo e la componente minerale sono più presenti rispetto alla versione standard. Un guscio fragile può comunque dipendere anche da età, salute, stress, caldo o consumo insufficiente.',
-              metrics: { Energia: 80, Proteine: 74, Calcio: 100, Fibre: 60 }
+              metrics: {}
             },
             mantenimento: {
               label: 'Alimentazione quotidiana equilibrata',
@@ -379,7 +379,7 @@
                 ['Fonte di calcio / grit', 3, 'Apporto minerale da valutare in base al prodotto, all’età e alla fase di deposizione.']
               ],
               why: 'Proposta indicativa di miscela complementare con mais, frumento, orzo e grana verde di riso. Non sostituisce automaticamente una razione completa e bilanciata: quantità, quota di mangime completo e apporto di calcio vanno verificati per età, deposizione, pascolo e condizioni delle galline.',
-              metrics: { Energia: 82, Proteine: 68, Calcio: 78, Fibre: 66 }
+              metrics: {}
             },
             muta: {
               label: 'Supporto durante la muta',
@@ -394,7 +394,7 @@
                 ['Fonte di calcio / grit', 3, 'Supporto minerale, da adeguare alla fase produttiva.']
               ],
               why: 'Durante la muta il fabbisogno cambia e la deposizione può ridursi. Questa proposta limita la prevalenza dei cereali e aumenta la parte completa/proteica.',
-              metrics: { Energia: 72, Proteine: 92, Calcio: 68, Fibre: 62 }
+              metrics: {}
             }
           }
         },
@@ -414,7 +414,7 @@
                 ['Mangime completo crescita', 30, 'Apporta proteine, vitamine e minerali necessari alla crescita.']
               ],
               why: 'I cereali da soli non sono sufficienti per sostenere correttamente la crescita. La quota di mangime completo riduce il rischio di una razione troppo povera di proteine e micronutrienti.',
-              metrics: { Energia: 90, Proteine: 84, Calcio: 62, Fibre: 52 }
+              metrics: {}
             },
             finissaggio: {
               label: 'Fase finale di ingrasso',
@@ -428,7 +428,7 @@
                 ['Mangime completo finissaggio', 20, 'Mantiene una quota proteica e minerale nella fase finale.']
               ],
               why: 'È una miscela più energetica rispetto a quella di crescita, pensata per polli già ben sviluppati. Non è indicata per pulcini o animali nelle prime fasi.',
-              metrics: { Energia: 100, Proteine: 68, Calcio: 50, Fibre: 55 }
+              metrics: {}
             },
             mantenimento: {
               label: 'Gestione quotidiana non intensiva',
@@ -442,7 +442,7 @@
                 ['Mangime completo polli', 25, 'Integra la parte cerealicola con nutrienti essenziali.']
               ],
               why: 'Mantiene una base cerealicola varia senza eliminare la quota completa. È indicativa per animali già sviluppati e allevati con ritmi non intensivi.',
-              metrics: { Energia: 84, Proteine: 74, Calcio: 58, Fibre: 64 }
+              metrics: {}
             }
           }
         }
@@ -490,7 +490,7 @@
 
         const animal = catalog[selectedAnimal];
         const mix = animal.goals[goalKey];
-        const count = Math.max(1, parseInt(animalsInput.value || '1', 10));
+        const count = Math.max(1, Math.min(5000, parseInt(animalsInput.value || '1', 10) || 1));
         const dailyKg = count * animal.dailyGrams / 1000;
         const monthlyKg = dailyKg * 30;
         const suggested = suggestedBag(monthlyKg);

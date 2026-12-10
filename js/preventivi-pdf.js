@@ -142,7 +142,7 @@ function syncGuide(){
  const pickup=guided&&value('atGuideDelivery')==='pickup';
  for(const id of ['atTransportField','atDeliveryCostField'])$('#'+id).classList.toggle('hidden',pickup);
  $('#atGuideReviewLabel').classList.toggle('hidden',value('atGuideChoice')!=='mix');
- $('#atGuideHint').textContent=value('atGuideAnimal')==='other'?'Per altre specie o fasi non note, seleziona il prodotto adatto nel preventivo classico.':value('atGuideChoice')==='mix'?'La ricetta preimpostata è solo una base commerciale da verificare, non una razione completa certificata.':'Il sistema seleziona il mangime completo della fase indicata. Verifica etichetta e disponibilità.';
+ $('#atGuideHint').textContent=value('atGuideAnimal').startsWith('other')?'Per questa specie verifica disponibilità ed etichetta. Usa il formulatore personalizzato e importa la composizione nel preventivo classico.':value('atGuideChoice')==='mix'?'La ricetta preimpostata è solo una base commerciale da verificare, non una razione completa certificata.':'Il sistema seleziona il mangime completo della fase indicata. Verifica etichetta e disponibilità.';
 }
 function bind(){
  $('#atGuideTab')?.addEventListener('click',()=>switchGuide(true));
