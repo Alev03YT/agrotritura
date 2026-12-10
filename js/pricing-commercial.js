@@ -1,7 +1,7 @@
 /* AgroTritura — motore preventivi commerciali v3. */
 (function(root){
 'use strict';
-const defaults={mode:'competitive',workPerQ:7.5,minWork:10,extraWork:0,minProfit:5,minimumRate:5,standardExtra:5,rates:[20,18,15,12,10],smallWork:[1.5,3,5],smallProfit:[1,2,3]};
+const defaults={mode:'competitive',workPerQ:3,minWork:0,extraWork:0,minProfit:0,minimumRate:15,standardExtra:5,rates:[15,15,15,15,15],smallWork:[.5,1,1.5],smallProfit:[0,0,0]};
 const modes={standard:'Standard',competitive:'Competitivo',flex1:'Agevolato 1',flex2:'Agevolato 2',flex3:'Agevolato 3',flex4:'Agevolato 4',minimum:'Minimo protetto'};
 const finite=(x)=>Number.isFinite(x)&&x>=0;
 const tier=q=>q>=1000?4:q>=500?3:q>=250?2:q>=100?1:0;
@@ -28,8 +28,8 @@ function evaluate(f,cfg,inventory,raw={},key=n=>n){
  });
  const small=smallTier(q),minWork=small<0?p.minWork:p.smallWork[small],minProfit=small<0?p.minProfit:p.smallProfit[small];
  const work=moneyRound(Math.max(minWork,p.workPerQ*q/100)+p.extraWork),shortfall=Math.max(0,f.deliveryCost-f.transport),baseRate=p.rates[tier(q)];
- const floorRate=Math.min(p.minimumRate,baseRate),span=baseRate-floorRate;
- const rates={standard:baseRate+p.standardExtra,competitive:baseRate,flex1:floorRate+span*.8,flex2:floorRate+span*.6,flex3:floorRate+span*.4,flex4:floorRate+span*.2,minimum:floorRate};
+ const floorRate=p.minimumRate,effectiveRate=Math.max(baseRate,floorRate),span=effectiveRate-floorRate;
+ const rates={standard:effectiveRate+p.standardExtra,competitive:effectiveRate,flex1:floorRate+span*.8,flex2:floorRate+span*.6,flex3:floorRate+span*.4,flex4:floorRate+span*.2,minimum:floorRate};
  const options={};for(const mode of Object.keys(rates)){
   const profit=moneyRound(small<0?Math.max(minProfit,rates[mode]*q/100):Math.max(minProfit,floorRate*q/100)+(rates[mode]-floorRate)*q/100);
   const economicFloor=usedCost+work+profit+shortfall,cashFloor=shopping+work+profit+shortfall;

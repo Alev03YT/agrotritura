@@ -59,7 +59,7 @@
       `- Prodotto: ${prodotto}`,
       `- Quantità: ${quantitaTesto}`,
       `- Modalità: ${consegna}`,
-      `- Verifica richiesta: ${verifica}`
+      `- Verifica richiesta: ${verifica}`,...(valueOf('#atAnimal')?['','Allevamento',`- Animale: ${valueOf('#atAnimal')}`,`- Numero animali: ${valueOf('#atAnimalCount')||'Non indicato'}`,`- Età / fase: ${valueOf('#atAnimalPhase')||'Non indicata'}`,`- Tipo di fornitura: ${valueOf('#atSupply')||'Da concordare'}`]:[])
     ];
 
     if (budget) {
