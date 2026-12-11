@@ -2,6 +2,17 @@
 (function(root){
 'use strict';
 const defaults={mode:'competitive',workPerQ:3,minWork:0,extraWork:0,minProfit:3,minimumRate:3,standardExtra:3,rates:[6,6,6,6,6],smallWork:[.5,1,1.5],smallProfit:[3,3,3],complexity:'auto'};
+const mixPresets=[
+{id:'base',name:'AgroTritura Base',label:'Semplice',complexity:'simple',description:'Due cereali, per chi cerca una base essenziale.',ingredients:[['Mais',60],['Frumento',40]]},
+{id:'rustico',name:'AgroTritura Rustico',label:'Intermedia',complexity:'intermediate',description:'Tre cereali per una miscela più varia.',ingredients:[['Mais',45],['Frumento',30],['Orzo',25]]},
+{id:'classic',name:'AgroTritura Classic – miscela complementare ovaiole',label:'Standard',complexity:'standard',description:'La ricetta Classic originale, con cinque ingredienti.',ingredients:[['Mais',32],['Frumento',23],['Orzo',20],['Mangime ovaiole completo',22],['Grana verde',3]]},
+{id:'plus',name:'AgroTritura Plus',label:'Complessa',complexity:'complex',description:'Cinque ingredienti, con quota maggiore di mangime ovaiole; preparazione su richiesta.',ingredients:[['Mais',30],['Frumento',20],['Orzo',15],['Mangime ovaiole completo',30],['Grana verde',5]]}
+];
+const offsets={simple:-3,intermediate:-1.5,standard:0,complex:3,special:6};
+function presetFor(name){return mixPresets.find(p=>p.id===String(name).toLowerCase()||p.name.toLowerCase()===String(name).toLowerCase())}
+function normalizeIngredient(n){return ({'Mais tritato':'Mais','Orzo tritato':'Orzo','Frumento tritato':'Frumento','Grana verde tritata':'Grana verde','Grana verde di riso tritata':'Grana verde'})[n]||n}
+function inferredComplexity(f){const rows=f.rows,normal=rows.length<=2?'simple':rows.length===3?'intermediate':rows.length<=5?'standard':'complex';const preset=presetFor(f.mixName);if(!preset)return normal;const matched=rows.length===preset.ingredients.length&&preset.ingredients.every(([name,pct])=>rows.some(r=>normalizeIngredient(r.name)===name&&Math.abs(r.kg-f.totalKg*pct/100)<=.011));return matched&&offsets[preset.complexity]>offsets[normal]?preset.complexity:normal}
+function presetRows(p,q){if(!p||!Number.isFinite(q)||q<1||q>1000000||Math.abs(q*100-Math.round(q*100))>1e-6)return null;const units=Math.round(q*100),raw=p.ingredients.map(r=>units*r[1]/100),weights=raw.map(Math.floor),order=raw.map((v,i)=>[i,v-weights[i]]).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);for(let i=0,left=units-weights.reduce((a,b)=>a+b,0);i<left;i++)weights[order[i][0]]++;return p.ingredients.map(([name,pct],i)=>({name,pct,kg:weights[i]/100}));}
 const modes={standard:'Standard',competitive:'Competitivo',flex1:'Agevolato 1',flex2:'Agevolato 2',flex3:'Agevolato 3',flex4:'Agevolato 4',minimum:'Minimo protetto'};
 const finite=(x)=>Number.isFinite(x)&&x>=0;
 const tier=q=>q>=1000?4:q>=500?3:q>=250?2:q>=100?1:0;
@@ -13,7 +24,7 @@ function settings(raw={}){
  if(!Array.isArray(x.rates)||x.rates.length!==5||!x.rates.every(finite))x.rates=[...defaults.rates];
  for(const k of ['smallWork','smallProfit'])if(!Array.isArray(x[k])||x[k].length!==3||!x[k].every(finite))x[k]=[...defaults[k]];
  if(!Object.prototype.hasOwnProperty.call(modes,x.mode))x.mode=defaults.mode;
- if(!['auto','simple','standard','complex','special'].includes(x.complexity))x.complexity='auto';return x;
+ if(!['auto','simple','intermediate','standard','complex','special'].includes(x.complexity))x.complexity='auto';return x;
 }
 function evaluate(f,cfg,inventory,raw={},key=n=>n){
  const p=settings(raw),q=f.totalKg;
@@ -27,7 +38,7 @@ function evaluate(f,cfg,inventory,raw={},key=n=>n){
   usedCost+=used;shopping+=spend;return{...r,stock,packKg,packPrice,costKg,packs,spend,usedCost:used,finalStock:Math.max(0,stock+packs*packKg-r.kg),provisional:!!c.provisional};
  });
  const small=smallTier(q),minWork=small<0?p.minWork:p.smallWork[small],minProfit=small<0?p.minProfit:p.smallProfit[small];
- const work=moneyRound(Math.max(minWork,p.workPerQ*q/100)+p.extraWork),shortfall=Math.max(0,f.deliveryCost-f.transport),complexity=p.complexity==='auto'?(rows.length===1?'simple':rows.length<=5?'standard':'complex'):p.complexity,offset={simple:-3,standard:0,complex:3,special:6}[complexity],baseRate=Math.max(0,p.rates[tier(q)]+offset);
+ const work=moneyRound(Math.max(minWork,p.workPerQ*q/100)+p.extraWork),shortfall=Math.max(0,f.deliveryCost-f.transport),complexity=p.complexity==='auto'?inferredComplexity(f):p.complexity,offset=offsets[complexity],baseRate=Math.max(0,p.rates[tier(q)]+offset);
  const floorRate=Math.max(0,p.minimumRate+offset),effectiveRate=Math.max(baseRate,floorRate),span=effectiveRate-floorRate;
  const rates={standard:effectiveRate+p.standardExtra,competitive:effectiveRate,flex1:floorRate+span*.8,flex2:floorRate+span*.6,flex3:floorRate+span*.4,flex4:floorRate+span*.2,minimum:floorRate};
  const options={};for(const mode of Object.keys(rates)){
@@ -44,6 +55,6 @@ function affordable(build,evaluateQuote,budget){
  }return best;
 }
 const publicCosts={'Mais':12.90/25,'Orzo':13.10/25,'Frumento':13.50/25,'Grana verde':13.80/25,'Mangime ovaiole completo':14.70/22};
-function publicEstimate(name,q){if(!Number.isFinite(q)||q<=0)return null;const aliases={'Mais tritato':'Mais','Orzo tritato':'Orzo','Frumento tritato':'Frumento','Grana verde tritata':'Grana verde','Grana verde di riso tritata':'Grana verde'};name=aliases[name]||name;const mix=name==='Classic',cost=mix?publicCosts.Mais*.32+publicCosts.Frumento*.23+publicCosts.Orzo*.20+publicCosts['Mangime ovaiole completo']*.22+publicCosts['Grana verde']*.03:publicCosts[name];if(!Number.isFinite(cost))return null;const work=Math.max(q<=10?.5:q<=25?1:q<=50?1.5:0,.03*q),goods=up(cost*q+work+3+(mix?.06:.03)*q,q<=50?.1:.5);return {goods,unit:goods/q};}
-root.ATCommercialPricing={publicEstimate,publicCosts,defaults,modes,settings,evaluate,affordable,moneyRound,tier};
+function publicEstimate(name,q){if(!Number.isFinite(q)||q<=0)return null;const preset=presetFor(name);const rows=preset?presetRows(preset,q):[{name:normalizeIngredient(name),kg:q}];if(!rows||rows.some(r=>!Number.isFinite(publicCosts[r.name])))return null;const cost=rows.reduce((a,r)=>a+publicCosts[r.name]*r.kg,0),work=moneyRound(Math.max(q<=10?.5:q<=25?1:q<=50?1.5:0,.03*q)),rate=(6+offsets[preset?preset.complexity:'simple'])/100,goods=up(cost+work+moneyRound(3+rate*q),q<=50?.1:.5);return {goods,unit:goods/q};}
+root.ATCommercialPricing={mixPresets,presetFor,presetRows,publicEstimate,publicCosts,defaults,modes,settings,evaluate,affordable,moneyRound,tier};
 })(typeof window==='undefined'?globalThis:window);
