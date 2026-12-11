@@ -2,11 +2,360 @@
 (function(root){
 'use strict';
 const defaults={mode:'competitive',workPerQ:3,minWork:0,extraWork:0,minProfit:3,minimumRate:3,standardExtra:3,rates:[6,6,6,6,6],smallWork:[.5,1,1.5],smallProfit:[3,3,3],complexity:'auto'};
+const mixFamilies={"bicereali":"Due cereali","tre-cereali":"Tre cereali","riso":"Con grana verde di riso","ovaiole":"Con mangime per ovaiole"};
 const mixPresets=[
-{id:'base',name:'AgroTritura Base',label:'Semplice',complexity:'simple',description:'Due cereali, per chi cerca una base essenziale.',ingredients:[['Mais',60],['Frumento',40]]},
-{id:'rustico',name:'AgroTritura Rustico',label:'Intermedia',complexity:'intermediate',description:'Tre cereali per una miscela più varia.',ingredients:[['Mais',45],['Frumento',30],['Orzo',25]]},
-{id:'classic',name:'AgroTritura Classic – miscela complementare ovaiole',label:'Standard',complexity:'standard',description:'La ricetta Classic originale, con cinque ingredienti.',ingredients:[['Mais',32],['Frumento',23],['Orzo',20],['Mangime ovaiole completo',22],['Grana verde',3]]},
-{id:'plus',name:'AgroTritura Plus',label:'Complessa',complexity:'complex',description:'Cinque ingredienti, con quota maggiore di mangime ovaiole; preparazione su richiesta.',ingredients:[['Mais',30],['Frumento',20],['Orzo',15],['Mangime ovaiole completo',30],['Grana verde',5]]}
+ {
+  "id": "base",
+  "name": "AgroTritura Base",
+  "family": "bicereali",
+  "complexity": "simple",
+  "label": "Semplice",
+  "description": "Mais e frumento, nella composizione Base originale.",
+  "ingredients": [
+   [
+    "Mais",
+    60
+   ],
+   [
+    "Frumento",
+    40
+   ]
+  ]
+ },
+ {
+  "id": "mais-orzo",
+  "name": "AgroTritura Mais & Orzo",
+  "family": "bicereali",
+  "complexity": "simple",
+  "label": "Semplice",
+  "description": "Due cereali, con prevalenza di mais.",
+  "ingredients": [
+   [
+    "Mais",
+    65
+   ],
+   [
+    "Orzo",
+    35
+   ]
+  ]
+ },
+ {
+  "id": "grano-orzo",
+  "name": "AgroTritura Grano & Orzo",
+  "family": "bicereali",
+  "complexity": "simple",
+  "label": "Semplice",
+  "description": "Due cereali, senza mais.",
+  "ingredients": [
+   [
+    "Frumento",
+    60
+   ],
+   [
+    "Orzo",
+    40
+   ]
+  ]
+ },
+ {
+  "id": "rustico",
+  "name": "AgroTritura Rustico",
+  "family": "tre-cereali",
+  "complexity": "intermediate",
+  "label": "Intermedia",
+  "description": "La ricetta Rustico originale a tre cereali.",
+  "ingredients": [
+   [
+    "Mais",
+    45
+   ],
+   [
+    "Frumento",
+    30
+   ],
+   [
+    "Orzo",
+    25
+   ]
+  ]
+ },
+ {
+  "id": "trio-mais",
+  "name": "AgroTritura Trio Mais",
+  "family": "tre-cereali",
+  "complexity": "intermediate",
+  "label": "Intermedia",
+  "description": "Prevalenza di mais, con frumento e orzo.",
+  "ingredients": [
+   [
+    "Mais",
+    70
+   ],
+   [
+    "Frumento",
+    15
+   ],
+   [
+    "Orzo",
+    15
+   ]
+  ]
+ },
+ {
+  "id": "trio-grano",
+  "name": "AgroTritura Trio Grano",
+  "family": "tre-cereali",
+  "complexity": "intermediate",
+  "label": "Intermedia",
+  "description": "Prevalenza di frumento, con mais e orzo.",
+  "ingredients": [
+   [
+    "Mais",
+    25
+   ],
+   [
+    "Frumento",
+    55
+   ],
+   [
+    "Orzo",
+    20
+   ]
+  ]
+ },
+ {
+  "id": "trio-orzo",
+  "name": "AgroTritura Trio Orzo",
+  "family": "tre-cereali",
+  "complexity": "intermediate",
+  "label": "Intermedia",
+  "description": "Prevalenza di orzo, con mais e frumento.",
+  "ingredients": [
+   [
+    "Mais",
+    25
+   ],
+   [
+    "Frumento",
+    20
+   ],
+   [
+    "Orzo",
+    55
+   ]
+  ]
+ },
+ {
+  "id": "riso-mais",
+  "name": "AgroTritura Mais & Riso",
+  "family": "riso",
+  "complexity": "simple",
+  "label": "Semplice",
+  "description": "Mais e grana verde di riso, senza frumento né orzo.",
+  "ingredients": [
+   [
+    "Mais",
+    75
+   ],
+   [
+    "Grana verde",
+    25
+   ]
+  ]
+ },
+ {
+  "id": "riso-grano",
+  "name": "AgroTritura Grano & Riso",
+  "family": "riso",
+  "complexity": "simple",
+  "label": "Semplice",
+  "description": "Frumento e grana verde di riso, senza mais.",
+  "ingredients": [
+   [
+    "Frumento",
+    75
+   ],
+   [
+    "Grana verde",
+    25
+   ]
+  ]
+ },
+ {
+  "id": "riso-trio",
+  "name": "AgroTritura Riso Trio",
+  "family": "riso",
+  "complexity": "intermediate",
+  "label": "Intermedia",
+  "description": "Mais, frumento e grana verde di riso.",
+  "ingredients": [
+   [
+    "Mais",
+    45
+   ],
+   [
+    "Frumento",
+    35
+   ],
+   [
+    "Grana verde",
+    20
+   ]
+  ]
+ },
+ {
+  "id": "quattro-grani",
+  "name": "AgroTritura Quattro Grani",
+  "family": "riso",
+  "complexity": "standard",
+  "label": "Standard",
+  "description": "Quattro ingredienti cerealicoli, senza mangime composto.",
+  "ingredients": [
+   [
+    "Mais",
+    35
+   ],
+   [
+    "Frumento",
+    30
+   ],
+   [
+    "Orzo",
+    25
+   ],
+   [
+    "Grana verde",
+    10
+   ]
+  ]
+ },
+ {
+  "id": "ovaiole-duo",
+  "name": "AgroTritura Ovaiole Duo",
+  "family": "ovaiole",
+  "complexity": "simple",
+  "label": "Semplice",
+  "description": "Mais con il 40% di mangime completo per ovaiole come ingrediente.",
+  "ingredients": [
+   [
+    "Mais",
+    60
+   ],
+   [
+    "Mangime ovaiole completo",
+    40
+   ]
+  ]
+ },
+ {
+  "id": "ovaiole-trio",
+  "name": "AgroTritura Ovaiole Trio",
+  "family": "ovaiole",
+  "complexity": "intermediate",
+  "label": "Intermedia",
+  "description": "Mais, frumento e il 40% di mangime completo per ovaiole come ingrediente.",
+  "ingredients": [
+   [
+    "Mais",
+    35
+   ],
+   [
+    "Frumento",
+    25
+   ],
+   [
+    "Mangime ovaiole completo",
+    40
+   ]
+  ]
+ },
+ {
+  "id": "classic",
+  "name": "AgroTritura Classic – miscela complementare ovaiole",
+  "family": "ovaiole",
+  "complexity": "standard",
+  "label": "Standard",
+  "description": "La ricetta Classic originale, invariata.",
+  "ingredients": [
+   [
+    "Mais",
+    32
+   ],
+   [
+    "Frumento",
+    23
+   ],
+   [
+    "Orzo",
+    20
+   ],
+   [
+    "Mangime ovaiole completo",
+    22
+   ],
+   [
+    "Grana verde",
+    3
+   ]
+  ]
+ },
+ {
+  "id": "plus",
+  "name": "AgroTritura Plus",
+  "family": "ovaiole",
+  "complexity": "complex",
+  "label": "Complessa",
+  "description": "La ricetta Plus originale, con il 30% di mangime completo per ovaiole come ingrediente.",
+  "ingredients": [
+   [
+    "Mais",
+    30
+   ],
+   [
+    "Frumento",
+    20
+   ],
+   [
+    "Orzo",
+    15
+   ],
+   [
+    "Mangime ovaiole completo",
+    30
+   ],
+   [
+    "Grana verde",
+    5
+   ]
+  ]
+ },
+ {
+  "id": "ovaiole-60",
+  "name": "AgroTritura Ovaiole 60",
+  "family": "ovaiole",
+  "complexity": "standard",
+  "label": "Standard",
+  "description": "Quattro ingredienti, di cui il 60% di mangime completo per ovaiole. Non è un mangime completo verificato.",
+  "ingredients": [
+   [
+    "Mais",
+    20
+   ],
+   [
+    "Frumento",
+    10
+   ],
+   [
+    "Orzo",
+    10
+   ],
+   [
+    "Mangime ovaiole completo",
+    60
+   ]
+  ]
+ }
 ];
 const offsets={simple:-3,intermediate:-1.5,standard:0,complex:3,special:6};
 function presetFor(name){return mixPresets.find(p=>p.id===String(name).toLowerCase()||p.name.toLowerCase()===String(name).toLowerCase())}
@@ -56,5 +405,5 @@ function affordable(build,evaluateQuote,budget){
 }
 const publicCosts={'Mais':12.90/25,'Orzo':13.10/25,'Frumento':13.50/25,'Grana verde':13.80/25,'Mangime ovaiole completo':14.70/22};
 function publicEstimate(name,q){if(!Number.isFinite(q)||q<=0)return null;const preset=presetFor(name);const rows=preset?presetRows(preset,q):[{name:normalizeIngredient(name),kg:q}];if(!rows||rows.some(r=>!Number.isFinite(publicCosts[r.name])))return null;const cost=rows.reduce((a,r)=>a+publicCosts[r.name]*r.kg,0),work=moneyRound(Math.max(q<=10?.5:q<=25?1:q<=50?1.5:0,.03*q)),rate=(6+offsets[preset?preset.complexity:'simple'])/100,goods=up(cost+work+moneyRound(3+rate*q),q<=50?.1:.5);return {goods,unit:goods/q};}
-root.ATCommercialPricing={mixPresets,presetFor,presetRows,publicEstimate,publicCosts,defaults,modes,settings,evaluate,affordable,moneyRound,tier};
+root.ATCommercialPricing={mixFamilies,mixPresets,presetFor,presetRows,publicEstimate,publicCosts,defaults,modes,settings,evaluate,affordable,moneyRound,tier};
 })(typeof window==='undefined'?globalThis:window);
