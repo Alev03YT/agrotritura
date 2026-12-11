@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const catalog={
- layers:{animal:'Galline ovaiole adulte',complete:'Mangime ovaiole completo',price:.89,mix:'AgroTritura Classic – miscela complementare ovaiole',recipe:[['Mais',32],['Frumento',23],['Orzo',20],['Mangime ovaiole completo',22],['Grana verde',3]]},
+ layers:{animal:'Galline ovaiole adulte',complete:'Mangime ovaiole completo',price:.76,mix:'AgroTritura Classic – miscela complementare ovaiole',recipe:[['Mais',32],['Frumento',23],['Orzo',20],['Mangime ovaiole completo',22],['Grana verde',3]]},
  broilerGrowth:{animal:'Polli da carne – crescita',complete:'Mangime completo crescita',price:.95,mix:'Mix Polli Crescita',recipe:[['Mais',38],['Frumento',20],['Orzo',12],['Mangime completo crescita',30]]},
  broilerFinish:{animal:'Polli da carne – finissaggio',complete:'Mangime completo finissaggio',price:.95,mix:'Mix Polli Finissaggio',recipe:[['Mais',45],['Frumento',22],['Orzo',13],['Mangime completo finissaggio',20]]}
 };
