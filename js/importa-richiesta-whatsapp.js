@@ -75,7 +75,7 @@
    '📄 DATI PER PREVENTIVO — AgroTritura', '',
    '📦 Formulazione',
    '- Nome mix: ' + product,...(field(t,'Animale')?['- Animale: '+saneLabel(field(t,'Animale'))]:[]),
-   '- Quantità totale: ' + decimal(totalKg) + ' kg', '',
+   '- Quantità totale: ' + decimal(totalKg) + ' kg', ...(field(t,'Nome')?['- Nome: '+saneLabel(field(t,'Nome'))]:[]), ...(field(t,'Granulometria')?['- Granulometria: '+saneLabel(field(t,'Granulometria'))]:[]), ...(field(t,'Modalità')?['- Modalità: '+saneLabel(field(t,'Modalità'))]:[]), ...(field(t,'Comune/Indirizzo')?['- Comune/Indirizzo: '+saneLabel(field(t,'Comune/Indirizzo'))]:[]), ...(field(t,'Note')?['- Note: '+saneLabel(field(t,'Note'))]:[]), '',
    '🧩 Ingredienti',
    ...rows.map(r => '- ' + r.name + ': ' + decimal(r.kg) + ' kg × ' + r.unit.toFixed(4).replace('.', ',') + ' €/kg = ' + decimal(r.kg * r.unit) + ' € (' + r.pct + '%)'),
    '', '💰 Totale prodotti: ' + decimal(subtotal) + ' €', '',
@@ -116,6 +116,7 @@
    window.setTimeout(() => {
     const protectedResult = window.atImportApplyProtected?.();
     let info = 'Mix importato: ' + parsed.totalKg + ' kg, ' + parsed.rows.length + ' ingredienti. Preventivo generato; verifica prezzi, magazzino, disponibilità e trasporto prima di inviare.';
+    if (/^Consegna/i.test(field(raw,'Modalità'))) { inform('Mix importato. Per la consegna verifica tariffa e costo effettivo prima di generare il preventivo.'); return; }
     if (protectedResult?.ok) info = 'Mix importato e prezzo protetto calcolato. Verifica costi, scorte, disponibilità e trasporto prima di inviare.';
     inform(info);
    }, 160);
