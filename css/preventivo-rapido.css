@@ -1,0 +1,25 @@
+/* Solo la vista rapida; il Preventivo Smart classico resta invariato. */
+.at-quick-active .wrap{max-width:950px;padding:14px}
+.at-quick-active .head p{margin:6px 0 14px;font-size:.95rem}
+.at-quick-active #atQuoteGrid{display:block;margin-top:12px}
+.at-quick-active #atClassicImport,.at-quick-active .at-q-result-card>.fields,.at-quick-active #mixBox,.at-quick-active #atGuidePanel,.at-quick-active #calculate,.at-quick-active [hidden]{display:none!important}
+.at-q-card{padding:18px}
+.at-q-card label{margin:0 0 5px;font-size:.92rem}
+.at-q-card textarea{min-height:110px;margin:6px 0 0;line-height:1.45}
+.at-q-card .at-q-actions{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 16px}
+.at-q-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.at-q-wide{grid-column:1/-1}
+.at-q-notice{background:#fffae9;border:1px solid #e6d9aa;border-radius:12px;padding:10px;color:#664b00;font-size:.86rem;line-height:1.45}
+.at-q-hint{margin:10px 0;color:#526758;font-size:.83rem;line-height:1.5}
+.at-q-details{margin:12px 0;border-top:1px solid var(--line);padding-top:12px}
+.at-q-details summary{cursor:pointer;color:var(--g);font-weight:750}
+.at-q-generate{display:block;width:100%;margin-top:12px;text-align:center;padding:13px}
+.at-q-link{display:block;color:var(--g);text-align:center;font-size:.85rem;margin:10px 0 0}
+.at-q-preview{margin:15px 0 0}
+.at-q-preview textarea{min-height:180px;background:#f8faf8;line-height:1.4;color:#18221c;font-size:.9rem}
+.at-quick-active .summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+.at-quick-active .at-q-result-card:has(#result.hidden){display:none}
+.at-quick-active .at-q-result-card .btns{margin-bottom:14px}
+.at-quick-active .at-q-result-card .result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.at-quick-active #atTransportMount{margin-top:10px;overflow:auto}
+@media(max-width:520px){.at-quick-active .wrap{padding:10px}.at-q-card,.at-q-result-card{padding:14px;border-radius:16px}.at-q-fields{gap:9px}.at-q-card input,.at-q-card select{min-width:0;padding:10px;font-size:16px}.at-q-actions .btn:first-child{flex:1}.at-quick-active .result-grid{font-size:.85rem}.at-quick-active .result-grid b{font-size:1rem}}
