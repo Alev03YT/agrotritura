@@ -88,11 +88,13 @@ function init(){
  const preview=el('section',{class:'at-q-preview',id:'quickPreview',hidden:''});
  preview.append(el('label',{for:'quickReply',text:'Messaggio pronto per il cliente'}),el('textarea',{id:'quickReply',readonly:'',rows:'7'}));
  const result=$('result'),resultCard=result.closest('.card'),actions=$('calculate').parentElement;
- resultCard.classList.add('at-q-result-card');result.after(preview);preview.after(actions);
+ resultCard.classList.add('at-q-result-card');result.after(actions);actions.after(preview);
+ const printButton=$('printPdf');
+ printButton.classList.replace('light','primary');printButton.style.flex='1 1 100%';actions.prepend(printButton);
  $('calculate').hidden=true;
  // Mantiene gli stessi controlli di invio, PDF e storico di Preventivi Smart.
  const updatePreview=()=>{
-   const valid=!!root.atCommercialQuoteValid?.()&&!result.classList.contains('hidden')&&!$('error').classList.contains('hidden');
+   const valid=!!root.atCommercialQuoteValid?.()&&!result.classList.contains('hidden')&&$('error').classList.contains('hidden');
    preview.hidden=!valid;actions.hidden=!valid;
    $('quickReply').value=valid?$('copy').dataset.text||'':'';
  };
